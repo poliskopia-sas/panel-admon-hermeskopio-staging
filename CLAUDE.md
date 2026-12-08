@@ -73,11 +73,12 @@ the URL) — there is no `public/404.html` fallback script anywhere in this
 repo; `HashRouter` was chosen specifically to avoid needing one.
 
 Routes: `/login` (public); `/reportes` (wrapped by `AdminGuard`, then by
-`ReportsLayout` as a nested layout route) with 3 child routes —
-`/reportes/negocios`, `/reportes/necesidades`, `/reportes/problemas` — plus
+`ReportsLayout` as a nested layout route) with 6 child routes —
+`/reportes/negocios`, `/reportes/necesidades`, `/reportes/problemas`,
+`/reportes/contenido`, `/reportes/avisos`, `/reportes/cuentas` — plus
 an index redirect from bare `/reportes` to `/reportes/negocios`;
 `/negocio/:id` (wrapped by `AdminGuard` only, not `ReportsLayout` — it's a
-drill-down detail view, not one of the 3 tabs); and a catch-all that
+drill-down detail view, not one of the tabs); and a catch-all that
 redirects to `/reportes`. `AdminGuard` is the single authorization
 chokepoint — it checks for a Supabase session, then calls the `is_admin()`
 RPC (the exact same predicate the database's RLS policies evaluate), and
@@ -247,6 +248,45 @@ convenience, not a requirement) but blank when coming from pendiente. On
 success the modal closes and **both** lists reload (the acted-on row always
 moves from one to the other).
 
+### Moderation of content, warnings and accounts (A.11 — `ContenidoReportadoPage`, `AvisosPage`, `CuentasPage`, `BusinessDetailPage`)
+
+Three more tabs, added with migration `20261208120000_moderacion_y_retiro.sql`
+of the main repo (rules R63–R66):
+
+- **Contenido Reportado** (`/reportes/contenido`) — reported vacantes,
+  comments and posts, one card per reported thing, from
+  `admin_list_contenido_reportado(p_tipo, p_solo_pendientes, p_limit,
+  p_offset)` (`security definer`: the admin can't always read the content
+  through its table, e.g. a comment of a business with comments off). Filter
+  by type and "solo pendientes". Per card: **Ocultar** (required motivo) →
+  `ocultar_contenido` → `send-moderacion-email` `{tipo: 'contenido', id:
+  <moderacion_historial id>}`; **Restaurar** → `restaurar_contenido`;
+  **Descartar reportes** → direct `update` of the pending reports of that
+  content; "Ver reportes" lists them. Hiding/restoring updates the card
+  locally instead of reloading the list, so the card (and its "Reintentar
+  correo") doesn't vanish from the "solo pendientes" filter at once.
+- **Avisos** (`/reportes/avisos`) — open warnings before a block, soonest to
+  expire first (plain select with `businesses(nombre)` embedded); a vencido
+  one is what allows a block without a serious cause. Each links to the
+  business.
+- **Cuentas** (`/reportes/cuentas`, `?q=` prefills the search — the content
+  page links a comment's author there) — `admin_buscar_cuentas(p_texto,
+  p_solo_suspendidas, …)` by sign-in email or username; **Suspender**
+  (motivo) → `suspender_cuenta` → `send-moderacion-email` `{tipo:
+  'suspension'}`; **Levantar suspensión** → `levantar_suspension`.
+
+`BusinessDetailPage` now has an **"Aviso antes del bloqueo"** section
+(`avisar_negocio` → `send-moderacion-email` `{tipo: 'aviso'}`, then "Lo
+corrigió"/"Descartar aviso" → `cerrar_aviso`), and blocking passes
+`p_causal_grave` (a `<select>` labeled "Causal grave"): `block_negocio`
+rejects with `BL005` a block with no serious cause unless the business has
+an open warning whose term (5 business days) already ran, so the button is
+enabled only in those two cases. Its report list shows only `tipo =
+'negocio'` reports; content reports live in the new tab. Error codes:
+`AV001` (already an open warning), `BL005`, `MO001`/`MO002` (already
+hidden / not hidden), `SU002`/`SU003`/`SU005` (already suspended / an admin
+/ not suspended) — shown with the server's message except the first two.
+
 ### Data shapes (`src/lib/types.ts`)
 
 Every row shape read from Supabase (`Business`, `Report`, `BloqueoHistorialRow`,
@@ -315,9 +355,9 @@ several rapid value changes before the delay elapses collapsing into a
 single update with only the *last* value, and `clearTimeout` actually
 firing on unmount. `src/lib/__tests__/types.test.ts` applies the same
 "every enum member has a non-empty label, no orphan keys" pair of
-assertions to both `REPORT_REASON_LABELS` and `PROBLEMA_ESTADO_LABELS` —
-add a third block here if a future `Record<Enum, string>` label map joins
-`types.ts`.
+assertions to `REPORT_REASON_LABELS`, `PROBLEMA_ESTADO_LABELS`,
+`CAUSAL_GRAVE_LABELS` and `TIPO_CONTENIDO_LABELS` — add a block here if a
+future `Record<Enum, string>` label map joins `types.ts`.
 
 Test files (`*.test.ts(x)`, `__tests__/`, `src/test/`) are excluded from
 `tsconfig.json`'s build (`tsc -b` via `npm run build`) so their looser

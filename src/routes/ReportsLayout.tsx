@@ -5,12 +5,17 @@ const TABS = [
   { to: "/reportes/negocios", label: "Negocios Reportados" },
   { to: "/reportes/necesidades", label: "Necesidades Reportadas" },
   { to: "/reportes/problemas", label: "Problemas Reportados" },
+  // A.11: contenido reportado (R63/R64), avisos antes del bloqueo (R65) y
+  // cuentas para suspender (R66).
+  { to: "/reportes/contenido", label: "Contenido Reportado" },
+  { to: "/reportes/avisos", label: "Avisos" },
+  { to: "/reportes/cuentas", label: "Cuentas" },
 ];
 
-// Layout compartido por las 3 pestañas del panel — rutas propias (no estado
+// Layout compartido por las pestañas del panel — rutas propias (no estado
 // de tab en memoria) para que cada una sea refrescable/deep-linkable, igual
 // que el resto de pantallas del panel. "Cerrar sesión" vive acá porque
-// antes estaba solo en ReportsListPage y ahora aplica a las 3 pestañas.
+// antes estaba solo en ReportsListPage y ahora aplica a todas las pestañas.
 export default function ReportsLayout() {
   const navigate = useNavigate();
 
@@ -37,7 +42,7 @@ export default function ReportsLayout() {
         </button>
       </div>
 
-      <nav className="mb-6 flex gap-1 border-b border-gray-200">
+      <nav className="mb-6 flex flex-wrap gap-1 border-b border-gray-200">
         {TABS.map((tab) => (
           <NavLink
             key={tab.to}

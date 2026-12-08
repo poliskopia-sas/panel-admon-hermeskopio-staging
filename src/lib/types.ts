@@ -8,13 +8,28 @@ export interface Business {
   bloqueado_en: string | null;
 }
 
+// Motivos de cada tipo de reporte: CHECK reports_motivo_por_tipo
+// (supabase/migrations/20261208120000_moderacion_y_retiro.sql).
 export type ReportReason =
   | "informacion_incorrecta"
   | "negocio_cerrado"
   | "contenido_inapropiado"
   | "spam_falso"
   | "fraude"
+  | "discriminatoria"
+  | "cobro_postulacion"
+  | "vacante_falsa"
+  | "comentario_falso"
+  | "ofensivo"
+  | "datos_personales"
+  | "enganoso"
+  | "contenido_ajeno"
   | "otro";
+
+// Qué señala un reporte (R63). Un reporte de contenido trae además el id de
+// ese contenido en su columna.
+export type ReportTipo = "negocio" | "vacante" | "comentario" | "post";
+export type TipoContenido = Exclude<ReportTipo, "negocio">;
 
 export type ReportStatus = "pendiente" | "accionado" | "descartado";
 
@@ -22,6 +37,10 @@ export interface Report {
   id: string;
   id_negocio: string;
   id_persona: string;
+  tipo?: ReportTipo;
+  id_post_empleo?: string | null;
+  id_comentario?: string | null;
+  id_post_publicitario?: string | null;
   reason: ReportReason;
   comment: string | null;
   status: ReportStatus;
@@ -30,6 +49,21 @@ export interface Report {
 }
 
 export type BloqueoAccion = "bloqueo" | "desbloqueo";
+
+// Las causales que permiten bloquear sin aviso previo (términos, sección 8;
+// block_negocio las valida).
+export type CausalGrave =
+  | "contenido_ilegal"
+  | "riesgo_personas"
+  | "fraude"
+  | "orden_autoridad";
+
+export const CAUSAL_GRAVE_LABELS: Record<CausalGrave, string> = {
+  contenido_ilegal: "Contenido ilegal",
+  riesgo_personas: "Riesgo para otras personas",
+  fraude: "Fraude",
+  orden_autoridad: "Orden de una autoridad",
+};
 
 export interface BloqueoHistorialRow {
   id: string;
@@ -40,6 +74,82 @@ export interface BloqueoHistorialRow {
   fecha: string;
   email_enviado: boolean;
   email_enviado_en: string | null;
+  causal_grave?: CausalGrave | null;
+  id_aviso?: string | null;
+}
+
+// Aviso antes del bloqueo (R65), tabla avisos_bloqueo. vence_en es la
+// medianoche (Colombia) que sigue al quinto día hábil.
+export type AvisoEstado = "abierto" | "corregido" | "descartado" | "bloqueado";
+
+export interface AvisoBloqueo {
+  id: string;
+  id_negocio: string;
+  motivo: string;
+  creado_en: string;
+  vence_en: string;
+  estado: AvisoEstado;
+  cerrado_en: string | null;
+  email_enviado: boolean;
+  businesses?: { nombre: string } | null;
+}
+
+// Filas de admin_list_contenido_reportado (R63/R64): una por cosa reportada.
+export interface ContenidoReportado {
+  tipo: TipoContenido;
+  id_contenido: string;
+  id_negocio: string;
+  negocio_nombre: string;
+  titulo: string | null;
+  texto: string | null;
+  imagen: string | null;
+  id_autor: string | null;
+  autor_username: string | null;
+  oculto_en: string | null;
+  motivo_ocultamiento: string | null;
+  total_reportes: number;
+  reportes_pendientes: number;
+  ultimo_reporte: string;
+  total_count: number;
+}
+
+export const TIPO_CONTENIDO_LABELS: Record<TipoContenido, string> = {
+  vacante: "Vacante",
+  comentario: "Comentario",
+  post: "Post",
+};
+
+// Columna de reports que señala cada tipo de contenido.
+export const COLUMNA_CONTENIDO: Record<TipoContenido, keyof Report> = {
+  vacante: "id_post_empleo",
+  comentario: "id_comentario",
+  post: "id_post_publicitario",
+};
+
+// Filas de admin_buscar_cuentas (R66).
+export interface CuentaAdmin {
+  id_persona: string;
+  email_cuenta: string | null;
+  username: string | null;
+  nombre_completo: string | null;
+  fecha_creacion: string;
+  suspendida: boolean;
+  motivo_suspension: string | null;
+  suspendida_en: string | null;
+  email_suspension_enviado: boolean | null;
+  id_suspension: string | null;
+  total_count: number;
+}
+
+/** "15/12/2026": el último día para corregir, en hora de Colombia. */
+export function ultimoDiaDelPlazo(venceEn: string): string {
+  const ultimo = new Date(new Date(venceEn).getTime() - 24 * 3600 * 1000);
+  return new Intl.DateTimeFormat("es-CO", {
+    timeZone: "America/Bogota",
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  }).format(ultimo);
 }
 
 // Filas devueltas por los RPCs admin_list_negocios_reportados_pendientes /
@@ -109,5 +219,13 @@ export const REPORT_REASON_LABELS: Record<ReportReason, string> = {
   contenido_inapropiado: "Contenido inapropiado",
   spam_falso: "Spam / falso",
   fraude: "Fraude",
+  discriminatoria: "Discriminatoria",
+  cobro_postulacion: "Cobra por postularse",
+  vacante_falsa: "Vacante falsa",
+  comentario_falso: "No es una experiencia real",
+  ofensivo: "Ofensivo",
+  datos_personales: "Datos personales de alguien",
+  enganoso: "Publicidad engañosa",
+  contenido_ajeno: "Contenido ajeno sin permiso",
   otro: "Otro",
 };

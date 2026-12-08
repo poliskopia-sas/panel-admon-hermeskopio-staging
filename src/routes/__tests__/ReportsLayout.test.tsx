@@ -31,11 +31,18 @@ beforeEach(() => {
 });
 
 describe("ReportsLayout", () => {
-  it("renderiza las 3 pestañas", () => {
+  it("renderiza las pestañas", () => {
     renderLayout("/reportes/negocios");
-    expect(screen.getByText("Negocios Reportados")).toBeInTheDocument();
-    expect(screen.getByText("Necesidades Reportadas")).toBeInTheDocument();
-    expect(screen.getByText("Problemas Reportados")).toBeInTheDocument();
+    for (const label of [
+      "Negocios Reportados",
+      "Necesidades Reportadas",
+      "Problemas Reportados",
+      "Contenido Reportado",
+      "Avisos",
+      "Cuentas",
+    ]) {
+      expect(screen.getByText(label)).toBeInTheDocument();
+    }
   });
 
   it("renderiza el contenido de la ruta anidada activa (Outlet)", () => {
