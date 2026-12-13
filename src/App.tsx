@@ -6,6 +6,10 @@ import NegociosReportadosPage from "./routes/NegociosReportadosPage";
 import NecesidadesReportadasPage from "./routes/NecesidadesReportadasPage";
 import ProblemasReportadosPage from "./routes/ProblemasReportadosPage";
 import BusinessDetailPage from "./routes/BusinessDetailPage";
+import ContenidoReportadoPage from "./routes/ContenidoReportadoPage";
+import AvisosPage from "./routes/AvisosPage";
+import FuncionesPremiumPage from "./routes/FuncionesPremiumPage";
+import CuentasPage from "./routes/CuentasPage";
 
 // HashRouter, no BrowserRouter: GitHub Pages es un servidor de archivos
 // estáticos sin rewrites — solo existe un index.html en la raíz del sitio,
@@ -24,6 +28,10 @@ export default function App() {
             <Route path="negocios" element={<NegociosReportadosPage />} />
             <Route path="necesidades" element={<NecesidadesReportadasPage />} />
             <Route path="problemas" element={<ProblemasReportadosPage />} />
+            <Route path="contenido" element={<ContenidoReportadoPage />} />
+            <Route path="avisos" element={<AvisosPage />} />
+            <Route path="cuentas" element={<CuentasPage />} />
+            <Route path="premium" element={<FuncionesPremiumPage />} />
           </Route>
           <Route path="/negocio/:id" element={<BusinessDetailPage />} />
         </Route>

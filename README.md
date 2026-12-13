@@ -2,7 +2,11 @@
 
 Panel web estático (React + Vite + TypeScript + Tailwind) para que un
 administrador revise los reportes acumulados sobre un negocio y decida
-bloquearlo/desbloquearlo. Se autentica contra el mismo proyecto Supabase de
+bloquearlo/desbloquearlo. Desde A.11 también revisa las vacantes,
+comentarios y posts reportados (ocultarlos o restaurarlos), avisa a un
+negocio antes de bloquearlo (5 días hábiles para corregir, salvo una causal
+grave) y suspende cuentas. Cada decisión le envía un correo al afectado con
+el motivo y cómo pedir revisión. Se autentica contra el mismo proyecto Supabase de
 la app Hermeskopio — un admin es una cuenta normal (`personas`/Supabase
 Auth) que además tiene una fila en la tabla `admins`.
 

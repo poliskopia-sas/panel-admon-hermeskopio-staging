@@ -4,7 +4,12 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import BusinessDetailPage from "../BusinessDetailPage";
 import { chainable } from "../../test/chainable";
-import type { Business, BloqueoHistorialRow, Report } from "../../lib/types";
+import type {
+  AvisoBloqueo,
+  Business,
+  BloqueoHistorialRow,
+  Report,
+} from "../../lib/types";
 
 const { supabase } = vi.hoisted(() => ({
   supabase: {
@@ -30,25 +35,34 @@ interface MockState {
   business: Business;
   reports: Report[];
   historial: BloqueoHistorialRow[];
+  avisos: AvisoBloqueo[];
 }
 
 function setupMocks(
-  overrides: Partial<{ business: Business; reports: Report[]; historial: BloqueoHistorialRow[] }> = {},
+  overrides: Partial<{
+    business: Business;
+    reports: Report[];
+    historial: BloqueoHistorialRow[];
+    avisos: AvisoBloqueo[];
+  }> = {},
 ) {
   const state: MockState = {
     business: overrides.business ?? { ...defaultBusiness },
     reports: overrides.reports ?? [],
     historial: overrides.historial ?? [],
+    avisos: overrides.avisos ?? [],
   };
 
   const businessBuilder = chainable(() => ({ data: state.business, error: null }));
   const reportsBuilder = chainable(() => ({ data: state.reports, error: null }));
   const historialBuilder = chainable(() => ({ data: state.historial, error: null }));
+  const avisosBuilder = chainable(() => ({ data: state.avisos, error: null }));
 
   supabase.from.mockImplementation((table: string) => {
     if (table === "businesses") return businessBuilder;
     if (table === "reports") return reportsBuilder;
     if (table === "bloqueo_historial") return historialBuilder;
+    if (table === "avisos_bloqueo") return avisosBuilder;
     throw new Error(`tabla inesperada: ${table}`);
   });
 
@@ -68,6 +82,24 @@ function renderPage() {
 }
 
 const MOTIVO_PLACEHOLDER = "Describe por qué se bloquea este negocio…";
+const AVISO_PLACEHOLDER = "Qué incumple el negocio y qué debe corregir…";
+
+function aviso(venceEn: string, extra: Partial<AvisoBloqueo> = {}): AvisoBloqueo {
+  return {
+    id: "av-1",
+    id_negocio: "b1",
+    motivo: "Vacante discriminatoria",
+    creado_en: "2026-12-08T15:00:00Z",
+    vence_en: venceEn,
+    estado: "abierto",
+    cerrado_en: null,
+    email_enviado: true,
+    ...extra,
+  };
+}
+
+const PASADO = "2026-01-01T05:00:00Z";
+const FUTURO = "2099-01-01T05:00:00Z";
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -117,12 +149,100 @@ describe("BusinessDetailPage", () => {
     expect(await screen.findByRole("button", { name: "Bloquear negocio" })).toBeDisabled();
   });
 
-  it("el botón 'Bloquear negocio' se habilita al escribir un motivo", async () => {
+  it("con motivo pero sin causal grave ni aviso vencido sigue deshabilitado", async () => {
     setupMocks({ business: { ...defaultBusiness, bloqueado: false } });
     const user = userEvent.setup();
     renderPage();
     await user.type(await screen.findByPlaceholderText(MOTIVO_PLACEHOLDER), "x");
+    expect(screen.getByRole("button", { name: "Bloquear negocio" })).toBeDisabled();
+  });
+
+  it("el botón 'Bloquear negocio' se habilita con motivo y causal grave", async () => {
+    setupMocks({ business: { ...defaultBusiness, bloqueado: false } });
+    const user = userEvent.setup();
+    renderPage();
+    await user.type(await screen.findByPlaceholderText(MOTIVO_PLACEHOLDER), "x");
+    await user.selectOptions(screen.getByLabelText("Causal grave"), "fraude");
     expect(screen.getByRole("button", { name: "Bloquear negocio" })).toBeEnabled();
+  });
+
+  it("con un aviso vencido se bloquea sin causal grave", async () => {
+    setupMocks({ avisos: [aviso(PASADO)] });
+    supabase.rpc.mockResolvedValue({ data: null, error: { message: "x", code: "OTHER" } });
+    const user = userEvent.setup();
+    renderPage();
+    expect(await screen.findByText("(vencido)")).toBeInTheDocument();
+    await user.type(screen.getByPlaceholderText(MOTIVO_PLACEHOLDER), "No corrigió");
+    await user.click(screen.getByRole("button", { name: "Bloquear negocio" }));
+    expect(supabase.rpc).toHaveBeenCalledWith("block_negocio", {
+      p_negocio_id: "b1",
+      p_motivo: "No corrigió",
+      p_causal_grave: null,
+    });
+  });
+
+  it("con un aviso en curso no se puede bloquear sin causal grave", async () => {
+    setupMocks({ avisos: [aviso(FUTURO)] });
+    const user = userEvent.setup();
+    renderPage();
+    expect(await screen.findByText("(en curso)")).toBeInTheDocument();
+    await user.type(screen.getByPlaceholderText(MOTIVO_PLACEHOLDER), "x");
+    expect(screen.getByRole("button", { name: "Bloquear negocio" })).toBeDisabled();
+  });
+
+  it("BL005 explica que falta el aviso", async () => {
+    setupMocks({ avisos: [aviso(PASADO)] });
+    supabase.rpc.mockResolvedValue({ data: null, error: { message: "x", code: "BL005" } });
+    const user = userEvent.setup();
+    renderPage();
+    await user.type(await screen.findByPlaceholderText(MOTIVO_PLACEHOLDER), "x");
+    await user.click(screen.getByRole("button", { name: "Bloquear negocio" }));
+    expect(await screen.findByText(/primero hay que avisar al negocio/)).toBeInTheDocument();
+  });
+
+  it("enviar un aviso llama a avisar_negocio y manda su correo", async () => {
+    const { state } = setupMocks();
+    supabase.rpc.mockImplementation((fn: string) => {
+      if (fn === "avisar_negocio") {
+        state.avisos = [aviso(FUTURO, { email_enviado: false })];
+        return Promise.resolve({ data: "av-1", error: null });
+      }
+      throw new Error(`rpc inesperado: ${fn}`);
+    });
+    const user = userEvent.setup();
+    renderPage();
+    await user.type(await screen.findByPlaceholderText(AVISO_PLACEHOLDER), "Vacante discriminatoria");
+    await user.click(screen.getByRole("button", { name: "Enviar aviso" }));
+
+    await waitFor(() =>
+      expect(supabase.functions.invoke).toHaveBeenCalledWith("send-moderacion-email", {
+        body: { tipo: "aviso", id: "av-1" },
+      }),
+    );
+    expect(supabase.rpc).toHaveBeenCalledWith("avisar_negocio", {
+      p_negocio_id: "b1",
+      p_motivo: "Vacante discriminatoria",
+    });
+    expect(await screen.findByText("Motivo: Vacante discriminatoria")).toBeInTheDocument();
+  });
+
+  it("cerrar un aviso como corregido llama a cerrar_aviso", async () => {
+    const { state } = setupMocks({ avisos: [aviso(FUTURO)] });
+    supabase.rpc.mockImplementation((fn: string) => {
+      if (fn === "cerrar_aviso") {
+        state.avisos = [];
+        return Promise.resolve({ data: null, error: null });
+      }
+      throw new Error(`rpc inesperado: ${fn}`);
+    });
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(await screen.findByRole("button", { name: "Lo corrigió" }));
+    expect(supabase.rpc).toHaveBeenCalledWith("cerrar_aviso", {
+      p_aviso_id: "av-1",
+      p_resultado: "corregido",
+    });
+    expect(await screen.findByPlaceholderText(AVISO_PLACEHOLDER)).toBeInTheDocument();
   });
 
   it("handleBlock camino feliz: bloquea, limpia el formulario y envía el correo", async () => {
@@ -155,12 +275,14 @@ describe("BusinessDetailPage", () => {
     const user = userEvent.setup();
     renderPage();
     await user.type(await screen.findByPlaceholderText(MOTIVO_PLACEHOLDER), "Contenido spam");
+    await user.selectOptions(screen.getByLabelText("Causal grave"), "fraude");
     await user.click(screen.getByRole("button", { name: "Bloquear negocio" }));
 
     await waitFor(() =>
       expect(supabase.rpc).toHaveBeenCalledWith("block_negocio", {
         p_negocio_id: "b1",
         p_motivo: "Contenido spam",
+        p_causal_grave: "fraude",
       }),
     );
 
@@ -184,6 +306,7 @@ describe("BusinessDetailPage", () => {
     const user = userEvent.setup();
     renderPage();
     await user.type(await screen.findByPlaceholderText(MOTIVO_PLACEHOLDER), "motivo");
+    await user.selectOptions(screen.getByLabelText("Causal grave"), "orden_autoridad");
     await user.click(screen.getByRole("button", { name: "Bloquear negocio" }));
 
     expect(
@@ -201,6 +324,7 @@ describe("BusinessDetailPage", () => {
     const user = userEvent.setup();
     renderPage();
     await user.type(await screen.findByPlaceholderText(MOTIVO_PLACEHOLDER), "motivo");
+    await user.selectOptions(screen.getByLabelText("Causal grave"), "orden_autoridad");
     const fromCallsBefore = supabase.from.mock.calls.length;
     await user.click(screen.getByRole("button", { name: "Bloquear negocio" }));
 

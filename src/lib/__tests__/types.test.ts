@@ -1,9 +1,14 @@
 import { describe, it, expect } from "vitest";
 import {
+  CAUSAL_GRAVE_LABELS,
   PROBLEMA_ESTADO_LABELS,
   REPORT_REASON_LABELS,
+  TIPO_CONTENIDO_LABELS,
+  ultimoDiaDelPlazo,
+  type CausalGrave,
   type ProblemaEstado,
   type ReportReason,
+  type TipoContenido,
 } from "../types";
 
 const ALL_REASONS: ReportReason[] = [
@@ -12,6 +17,14 @@ const ALL_REASONS: ReportReason[] = [
   "contenido_inapropiado",
   "spam_falso",
   "fraude",
+  "discriminatoria",
+  "cobro_postulacion",
+  "vacante_falsa",
+  "comentario_falso",
+  "ofensivo",
+  "datos_personales",
+  "enganoso",
+  "contenido_ajeno",
   "otro",
 ];
 
@@ -40,5 +53,26 @@ describe("PROBLEMA_ESTADO_LABELS", () => {
     expect(Object.keys(PROBLEMA_ESTADO_LABELS).sort()).toEqual(
       [...ALL_ESTADOS].sort(),
     );
+  });
+});
+
+describe("CAUSAL_GRAVE_LABELS y TIPO_CONTENIDO_LABELS", () => {
+  it("cubren exactamente sus uniones", () => {
+    const causales: CausalGrave[] = [
+      "contenido_ilegal",
+      "riesgo_personas",
+      "fraude",
+      "orden_autoridad",
+    ];
+    const tipos: TipoContenido[] = ["vacante", "comentario", "post"];
+    expect(Object.keys(CAUSAL_GRAVE_LABELS).sort()).toEqual([...causales].sort());
+    expect(Object.keys(TIPO_CONTENIDO_LABELS).sort()).toEqual([...tipos].sort());
+  });
+});
+
+describe("ultimoDiaDelPlazo", () => {
+  it("es el día anterior a la medianoche de Colombia en que vence", () => {
+    // fin_dias_habiles('2026-12-08', 5) = 2026-12-16 05:00 UTC.
+    expect(ultimoDiaDelPlazo("2026-12-16T05:00:00+00:00")).toBe("15/12/2026");
   });
 });
