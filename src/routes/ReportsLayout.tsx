@@ -10,6 +10,8 @@ const TABS = [
   { to: "/reportes/contenido", label: "Contenido Reportado" },
   { to: "/reportes/avisos", label: "Avisos" },
   { to: "/reportes/cuentas", label: "Cuentas" },
+  // A.14.4: desde cuándo cada función exige el plan premium.
+  { to: "/reportes/premium", label: "Funciones premium" },
 ];
 
 // Layout compartido por las pestañas del panel — rutas propias (no estado

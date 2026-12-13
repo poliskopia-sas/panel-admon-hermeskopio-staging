@@ -229,3 +229,52 @@ export const REPORT_REASON_LABELS: Record<ReportReason, string> = {
   contenido_ajeno: "Contenido ajeno sin permiso",
   otro: "Otro",
 };
+
+// A.14.4: desde cuándo cada función exige el plan premium. Sin fecha, gratis.
+export interface FuncionPremium {
+  funcion: string;
+  premium_desde: string | null;
+  actualizado_en: string;
+  actualizado_por: string | null;
+}
+
+export const FUNCION_PREMIUM_LABELS: Record<string, string> = {
+  publicar_post: "Publicar posts",
+  mas_delegados: "Más de un delegado por negocio",
+};
+
+// A.14.7: un aviso de cambio en las condiciones, con sus envíos.
+export interface AvisoCondiciones {
+  id: string;
+  funcion: string;
+  premium_desde: string;
+  version_terminos: number;
+  asunto: string;
+  creado_en: string;
+  destinatarios: number;
+  enviados: number;
+  fallidos: number;
+}
+
+/** Fecha corta en hora de Colombia: "15/03/2027". */
+export function fechaColombia(iso: string): string {
+  return new Intl.DateTimeFormat("es-CO", {
+    timeZone: "America/Bogota",
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  }).format(new Date(iso));
+}
+
+/** "2027-03-15" (un día del calendario) → la medianoche de ese día en
+ * Colombia, que es UTC-5 todo el año. */
+export function inicioDelDiaColombia(dia: string): string {
+  return `${dia}T05:00:00.000Z`;
+}
+
+/** El primer día que se puede programar: 31 días después de hoy, para que
+ * la medianoche de ese día quede al menos 30 días adelante. */
+export function primerDiaProgramable(hoy: Date = new Date()): string {
+  const d = new Date(hoy.getTime() + 31 * 24 * 3600 * 1000);
+  return d.toISOString().slice(0, 10);
+}
