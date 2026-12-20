@@ -25,7 +25,9 @@ describe("App routing", () => {
     expect(
       screen.getByText("Panel de administración — Hermeskopio"),
     ).toBeInTheDocument();
-    expect(supabase.auth.getSession).not.toHaveBeenCalled();
+    // LoginPage consulta la sesión por su cuenta (vuelta de Google), así que
+    // lo que prueba que no pasó por AdminGuard es que no hay su pantalla.
+    expect(screen.queryByText("Verificando permisos…")).toBeNull();
   });
 
   it("/reportes está protegida por AdminGuard", () => {

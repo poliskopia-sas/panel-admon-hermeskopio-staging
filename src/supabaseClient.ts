@@ -13,4 +13,8 @@ if (!supabaseUrl || !supabaseAnonKey) {
   );
 }
 
-export const supabase = createClient(supabaseUrl, supabaseAnonKey);
+// PKCE: Google devuelve `?code=` en la dirección. Con el flujo implícito
+// devolvería la sesión en el `#`, que es donde vive la ruta de HashRouter.
+export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
+  auth: { flowType: "pkce" },
+});

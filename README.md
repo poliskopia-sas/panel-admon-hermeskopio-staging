@@ -62,10 +62,15 @@ cp .env.example .env.local
 npm run dev
 ```
 
-Abre la URL que imprime Vite (por defecto `http://localhost:5173`). El
-login usa las mismas credenciales que la app Hermeskopio (Supabase Auth);
-si la cuenta no está en `admins`, el panel la redirige de vuelta al login
-con un mensaje de "no autorizado".
+Abre la URL que imprime Vite (por defecto `http://localhost:5173`). Se
+entra con «Entrar con Google», con la misma cuenta de la app Hermeskopio
+(Supabase Auth); si la cuenta no está en `admins`, el panel cierra la sesión
+y muestra un mensaje de "no autorizado". No hay inicio de sesión con
+contraseña: Supabase exige Turnstile para eso (N12) y el panel no lo envía.
+Google devuelve a la raíz del panel, así que esa dirección tiene que estar en
+`additional_redirect_urls` del `config.toml` de Hermeskopio para cada entorno
+(para probar en local, agrega `http://localhost:5173/` en el dashboard de
+staging).
 
 ### Comandos disponibles
 
