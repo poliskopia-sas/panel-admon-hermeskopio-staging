@@ -87,9 +87,13 @@ allowlist or role field anywhere in this codebase; `is_admin()` is the only
 source of truth, and it's re-checked on every guarded navigation, not
 cached.
 
-`LoginPage` does its own redundant `is_admin()` check right after sign-in
-(to show an inline "not authorized" message and sign back out instead of
-bouncing through `/login` a second time) — this is intentionally duplicated
+`LoginPage` only offers "Entrar con Google" (`signInWithOAuth`, PKCE flow
+set in `supabaseClient.ts` because HashRouter owns the URL hash; Google
+returns to the panel root with `?code=`). Password sign-in was removed: the
+Supabase projects require a Turnstile token for it (N12) and the panel never
+sent one. On mount it checks for a session and does its own redundant
+`is_admin()` check (to show an inline "not authorized" message and sign back
+out instead of bouncing through `/login` a second time) — this is intentionally duplicated
 logic, not a shared hook, since the two components need different failure
 UX (inline error vs. silent redirect). On success it navigates straight to
 `/reportes/negocios`, not bare `/reportes`.
