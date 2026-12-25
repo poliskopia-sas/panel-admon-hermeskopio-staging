@@ -86,7 +86,26 @@ describe("FuncionesPremiumPage", () => {
     ).toBeInTheDocument();
   });
 
-  it("con un cambio programado, envía el aviso con la versión de los términos", async () => {
+  it("sin términos nuevos publicados hoy, dice dónde publicarlos", async () => {
+    montar((fn: string) =>
+      Promise.resolve(
+        fn === "programar_funcion_premium"
+          ? { data: null, error: { code: "FP003", message: "x" } }
+          : { data: [], error: null },
+      ),
+    );
+    const user = userEvent.setup();
+
+    const input = await screen.findByLabelText("Fecha para publicar_post");
+    await user.type(input, primerDiaProgramable());
+    await user.click(screen.getAllByRole("button", { name: "Programar" })[1]);
+
+    expect(
+      await screen.findByText(/Primero publica hoy, en «Documentos legales»/),
+    ).toBeInTheDocument();
+  });
+
+  it("con un cambio programado, envía el aviso", async () => {
     funciones[1].premium_desde = "2099-03-15T05:00:00Z";
     montar(() => Promise.resolve({ data: [], error: null }));
     supabase.functions.invoke.mockResolvedValue({
@@ -98,17 +117,13 @@ describe("FuncionesPremiumPage", () => {
     expect(
       await screen.findByText("Pasa a premium el 15/03/2099"),
     ).toBeInTheDocument();
-    await user.type(
-      screen.getByLabelText("Versión de los términos para publicar_post"),
-      "2",
-    );
     await user.click(
       screen.getByRole("button", { name: "Enviar aviso por correo" }),
     );
 
     expect(supabase.functions.invoke).toHaveBeenCalledWith(
       "send-aviso-condiciones",
-      { body: { funcion: "publicar_post", version_terminos: 2 } },
+      { body: { funcion: "publicar_post" } },
     );
     expect(
       await screen.findByText(/3 correos enviados, 0 fallidos/),

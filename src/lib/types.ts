@@ -286,9 +286,8 @@ export interface VersionLegal {
   publicada_en: string;
 }
 
-/** Los documentos que acepta cada usuario. La autorización no tiene página:
- * su texto va dentro de la app. */
-export const DOCUMENTO_LEGAL: Record<string, { nombre: string; url?: string }> = {
+/** Los documentos que acepta cada usuario, y la página de su versión vigente. */
+export const DOCUMENTO_LEGAL: Record<string, { nombre: string; url: string }> = {
   terminos: {
     nombre: "Términos y condiciones",
     url: "hermeskopio.com/terminos",
@@ -297,5 +296,8 @@ export const DOCUMENTO_LEGAL: Record<string, { nombre: string; url?: string }> =
     nombre: "Política de tratamiento de datos",
     url: "hermeskopio.com/privacidad",
   },
-  autorizacion: { nombre: "Autorización de datos personales" },
+  autorizacion: {
+    nombre: "Autorización de datos personales",
+    url: "hermeskopio.com/autorizacion",
+  },
 };

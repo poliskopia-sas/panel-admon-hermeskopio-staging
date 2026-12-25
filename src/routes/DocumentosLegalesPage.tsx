@@ -40,12 +40,9 @@ export default function DocumentosLegalesPage() {
 
   async function publicar(documento: string, version: number) {
     const doc = DOCUMENTO_LEGAL[documento];
-    const antes = doc.url
-      ? `Antes comprueba que ${doc.url} ya muestre la versión ${version}.`
-      : "Antes tiene que estar publicada una versión de la app con el texto nuevo.";
     if (
       !window.confirm(
-        `¿Publicar la versión ${version} de «${doc.nombre}»? Todos los usuarios tendrán que aceptarla para seguir usando la app, y no se puede deshacer.\n\n${antes}`,
+        `¿Publicar la versión ${version} de «${doc.nombre}»? Todos los usuarios tendrán que aceptarla para seguir usando la app, y no se puede deshacer.\n\nAntes comprueba que ${doc.url} ya muestre la versión ${version}.`,
       )
     ) {
       return;
