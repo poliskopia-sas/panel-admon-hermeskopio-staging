@@ -13,9 +13,10 @@ import {
 //
 // Pasar una función a pago es programar una fecha con al menos 30 días de
 // anticipación (el servidor rechaza menos, FP002); el cambio ocurre solo ese
-// día. El mismo día que se programa se publica la versión nueva de los
-// términos y se envía el aviso por correo, que deja una fila por
-// destinatario. Volver una función gratis, o cancelar un cambio programado,
+// día. Ese mismo día, antes de programarlo, se publica en «Documentos legales»
+// la versión de los términos que lo anuncia (sin ella el servidor lo rechaza,
+// FP003), y después se envía el aviso por correo, que toma esa versión y deja
+// una fila por destinatario. Volver una función gratis, o cancelar un cambio programado,
 // se puede siempre.
 type Estado = "gratis" | "programado" | "premium";
 
@@ -26,6 +27,8 @@ function estadoDe(f: FuncionPremium, ahora: number): Estado {
 
 const MENSAJES_ERROR: Record<string, string> = {
   FP002: "El cambio necesita al menos 30 días de aviso.",
+  FP003:
+    "Primero publica hoy, en «Documentos legales», la versión de los términos que anuncia este cambio.",
   FP001: "Esa función no existe.",
   "42501": "Solo un administrador puede hacer este cambio.",
 };
@@ -36,7 +39,6 @@ export default function FuncionesPremiumPage() {
   const [error, setError] = useState<string | null>(null);
   const [mensaje, setMensaje] = useState<string | null>(null);
   const [fechas, setFechas] = useState<Record<string, string>>({});
-  const [versiones, setVersiones] = useState<Record<string, string>>({});
   const [ocupado, setOcupado] = useState(false);
 
   const cargar = useCallback(async () => {
@@ -70,23 +72,18 @@ export default function FuncionesPremiumPage() {
     }
     setMensaje(
       desde
-        ? `Cambio programado. Publica hoy la versión nueva de los términos y envía el aviso.`
+        ? "Cambio programado. Ahora envía el aviso por correo."
         : "Listo: la función quedó gratis.",
     );
     await cargar();
   }
 
   async function enviarAviso(funcion: string) {
-    const version = Number(versiones[funcion]);
-    if (!Number.isInteger(version) || version < 1) {
-      setMensaje("Escribe la versión de los términos que anuncia el cambio.");
-      return;
-    }
     setOcupado(true);
     setMensaje(null);
     const { data, error: e } = await supabase.functions.invoke(
       "send-aviso-condiciones",
-      { body: { funcion, version_terminos: version } },
+      { body: { funcion } },
     );
     setOcupado(false);
     if (e || !data) {
@@ -181,19 +178,6 @@ export default function FuncionesPremiumPage() {
 
               {estado === "programado" && (
                 <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-gray-100 pt-3">
-                  <label className="text-xs text-gray-600">
-                    Versión de los términos que lo anuncia{" "}
-                    <input
-                      type="number"
-                      min={1}
-                      aria-label={`Versión de los términos para ${f.funcion}`}
-                      value={versiones[f.funcion] ?? ""}
-                      onChange={(e) =>
-                        setVersiones({ ...versiones, [f.funcion]: e.target.value })
-                      }
-                      className="w-16 rounded border border-gray-300 px-2 py-1"
-                    />
-                  </label>
                   <button
                     disabled={ocupado}
                     onClick={() => enviarAviso(f.funcion)}

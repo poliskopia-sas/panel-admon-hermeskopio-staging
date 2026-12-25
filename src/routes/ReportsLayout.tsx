@@ -12,6 +12,8 @@ const TABS = [
   { to: "/reportes/cuentas", label: "Cuentas" },
   // A.14.4: desde cuándo cada función exige el plan premium.
   { to: "/reportes/premium", label: "Funciones premium" },
+  // R60: qué versión de los documentos legales tienen que aceptar todos.
+  { to: "/reportes/legales", label: "Documentos legales" },
 ];
 
 // Layout compartido por las pestañas del panel — rutas propias (no estado
