@@ -278,3 +278,24 @@ export function primerDiaProgramable(hoy: Date = new Date()): string {
   const d = new Date(hoy.getTime() + 31 * 24 * 3600 * 1000);
   return d.toISOString().slice(0, 10);
 }
+
+/** Una versión publicada de un documento legal (`versiones_legales`, R60). */
+export interface VersionLegal {
+  documento: string;
+  version: number;
+  publicada_en: string;
+}
+
+/** Los documentos que acepta cada usuario. La autorización no tiene página:
+ * su texto va dentro de la app. */
+export const DOCUMENTO_LEGAL: Record<string, { nombre: string; url?: string }> = {
+  terminos: {
+    nombre: "Términos y condiciones",
+    url: "hermeskopio.com/terminos",
+  },
+  privacidad: {
+    nombre: "Política de tratamiento de datos",
+    url: "hermeskopio.com/privacidad",
+  },
+  autorizacion: { nombre: "Autorización de datos personales" },
+};
