@@ -21,7 +21,7 @@ describe("AvisosPage", () => {
         {
           id: "a1",
           id_negocio: "b1",
-          motivo: "Vacante discriminatoria",
+          motivo: "Fotos engañosas",
           creado_en: "2026-01-01T00:00:00Z",
           vence_en: "2026-01-09T05:00:00Z",
           estado: "abierto",

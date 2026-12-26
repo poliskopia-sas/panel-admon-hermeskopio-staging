@@ -9,16 +9,13 @@ export interface Business {
 }
 
 // Motivos de cada tipo de reporte: CHECK reports_motivo_por_tipo
-// (supabase/migrations/20261208120000_moderacion_y_retiro.sql).
+// (supabase/migrations/20261227120000_retiro_vacantes.sql).
 export type ReportReason =
   | "informacion_incorrecta"
   | "negocio_cerrado"
   | "contenido_inapropiado"
   | "spam_falso"
   | "fraude"
-  | "discriminatoria"
-  | "cobro_postulacion"
-  | "vacante_falsa"
   | "comentario_falso"
   | "ofensivo"
   | "datos_personales"
@@ -28,7 +25,7 @@ export type ReportReason =
 
 // Qué señala un reporte (R63). Un reporte de contenido trae además el id de
 // ese contenido en su columna.
-export type ReportTipo = "negocio" | "vacante" | "comentario" | "post";
+export type ReportTipo = "negocio" | "comentario" | "post";
 export type TipoContenido = Exclude<ReportTipo, "negocio">;
 
 export type ReportStatus = "pendiente" | "accionado" | "descartado";
@@ -38,7 +35,6 @@ export interface Report {
   id_negocio: string;
   id_persona: string;
   tipo?: ReportTipo;
-  id_post_empleo?: string | null;
   id_comentario?: string | null;
   id_post_publicitario?: string | null;
   reason: ReportReason;
@@ -50,7 +46,7 @@ export interface Report {
 
 export type BloqueoAccion = "bloqueo" | "desbloqueo";
 
-// Las causales que permiten bloquear sin aviso previo (términos, sección 8;
+// Las causales que permiten bloquear sin aviso previo (términos, sección 7;
 // block_negocio las valida).
 export type CausalGrave =
   | "contenido_ilegal"
@@ -114,14 +110,12 @@ export interface ContenidoReportado {
 }
 
 export const TIPO_CONTENIDO_LABELS: Record<TipoContenido, string> = {
-  vacante: "Vacante",
   comentario: "Comentario",
   post: "Post",
 };
 
 // Columna de reports que señala cada tipo de contenido.
 export const COLUMNA_CONTENIDO: Record<TipoContenido, keyof Report> = {
-  vacante: "id_post_empleo",
   comentario: "id_comentario",
   post: "id_post_publicitario",
 };
@@ -219,9 +213,6 @@ export const REPORT_REASON_LABELS: Record<ReportReason, string> = {
   contenido_inapropiado: "Contenido inapropiado",
   spam_falso: "Spam / falso",
   fraude: "Fraude",
-  discriminatoria: "Discriminatoria",
-  cobro_postulacion: "Cobra por postularse",
-  vacante_falsa: "Vacante falsa",
   comentario_falso: "No es una experiencia real",
   ofensivo: "Ofensivo",
   datos_personales: "Datos personales de alguien",

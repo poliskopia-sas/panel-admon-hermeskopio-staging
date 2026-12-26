@@ -17,9 +17,6 @@ const ALL_REASONS: ReportReason[] = [
   "contenido_inapropiado",
   "spam_falso",
   "fraude",
-  "discriminatoria",
-  "cobro_postulacion",
-  "vacante_falsa",
   "comentario_falso",
   "ofensivo",
   "datos_personales",
@@ -64,7 +61,7 @@ describe("CAUSAL_GRAVE_LABELS y TIPO_CONTENIDO_LABELS", () => {
       "fraude",
       "orden_autoridad",
     ];
-    const tipos: TipoContenido[] = ["vacante", "comentario", "post"];
+    const tipos: TipoContenido[] = ["comentario", "post"];
     expect(Object.keys(CAUSAL_GRAVE_LABELS).sort()).toEqual([...causales].sort());
     expect(Object.keys(TIPO_CONTENIDO_LABELS).sort()).toEqual([...tipos].sort());
   });

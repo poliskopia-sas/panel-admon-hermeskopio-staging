@@ -2,7 +2,7 @@
 
 Panel web estático (React + Vite + TypeScript + Tailwind) para que un
 administrador revise los reportes acumulados sobre un negocio y decida
-bloquearlo/desbloquearlo. Desde A.11 también revisa las vacantes,
+bloquearlo/desbloquearlo. Desde A.11 también revisa los
 comentarios y posts reportados (ocultarlos o restaurarlos), avisa a un
 negocio antes de bloquearlo (5 días hábiles para corregir, salvo una causal
 grave) y suspende cuentas. Cada decisión le envía un correo al afectado con

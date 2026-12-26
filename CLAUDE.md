@@ -134,7 +134,7 @@ p_offset)` and `admin_list_negocios_bloqueados(p_email_search, p_limit,
 p_offset)` (`supabase/migrations/20260817221541_...`, pagination added in
 `20260817223310_admin_list_negocios_pagination.sql`) — rather than a
 client-side embedded select like the old single-list version used. Reason:
-searching by the owner's email requires reading `personas.email` joined
+searching by the owner's sign-in email requires reading `auth.users` joined
 through `persona_negocio` (`rol = 'owner'` specifically, never a delegate),
 and neither table has an admin-read RLS policy — only `businesses` and
 `reports` do (`20260813044922`, `20260813044929`). Rather than opening
@@ -257,7 +257,7 @@ moves from one to the other).
 Three more tabs, added with migration `20261208120000_moderacion_y_retiro.sql`
 of the main repo (rules R63–R66):
 
-- **Contenido Reportado** (`/reportes/contenido`) — reported vacantes,
+- **Contenido Reportado** (`/reportes/contenido`) — reported
   comments and posts, one card per reported thing, from
   `admin_list_contenido_reportado(p_tipo, p_solo_pendientes, p_limit,
   p_offset)` (`security definer`: the admin can't always read the content

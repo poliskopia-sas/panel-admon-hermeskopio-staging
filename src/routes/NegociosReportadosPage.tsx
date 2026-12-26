@@ -17,7 +17,7 @@ const PAGE_SIZE = 10;
 // tiene su propio buscador por email del dueño, respaldados por los RPCs
 // admin_list_negocios_reportados_pendientes / admin_list_negocios_bloqueados
 // (supabase/migrations/20260817221541_..., paginación en 20260817223310_...)
-// — resuelven el join hasta personas.email server-side porque el panel no
+// — resuelven el join hasta el correo de inicio de sesión (auth.users) server-side porque el panel no
 // tiene visibilidad RLS directa sobre esa tabla.
 export default function NegociosReportadosPage() {
   const [pendientesSearch, setPendientesSearch] = useState("");

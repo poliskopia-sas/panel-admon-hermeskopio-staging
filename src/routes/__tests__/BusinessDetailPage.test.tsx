@@ -88,7 +88,7 @@ function aviso(venceEn: string, extra: Partial<AvisoBloqueo> = {}): AvisoBloqueo
   return {
     id: "av-1",
     id_negocio: "b1",
-    motivo: "Vacante discriminatoria",
+    motivo: "Fotos engañosas",
     creado_en: "2026-12-08T15:00:00Z",
     vence_en: venceEn,
     estado: "abierto",
@@ -211,7 +211,7 @@ describe("BusinessDetailPage", () => {
     });
     const user = userEvent.setup();
     renderPage();
-    await user.type(await screen.findByPlaceholderText(AVISO_PLACEHOLDER), "Vacante discriminatoria");
+    await user.type(await screen.findByPlaceholderText(AVISO_PLACEHOLDER), "Fotos engañosas");
     await user.click(screen.getByRole("button", { name: "Enviar aviso" }));
 
     await waitFor(() =>
@@ -221,9 +221,9 @@ describe("BusinessDetailPage", () => {
     );
     expect(supabase.rpc).toHaveBeenCalledWith("avisar_negocio", {
       p_negocio_id: "b1",
-      p_motivo: "Vacante discriminatoria",
+      p_motivo: "Fotos engañosas",
     });
-    expect(await screen.findByText("Motivo: Vacante discriminatoria")).toBeInTheDocument();
+    expect(await screen.findByText("Motivo: Fotos engañosas")).toBeInTheDocument();
   });
 
   it("cerrar un aviso como corregido llama a cerrar_aviso", async () => {

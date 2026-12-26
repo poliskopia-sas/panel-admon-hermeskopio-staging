@@ -74,7 +74,7 @@ export default function BusinessDetailPage() {
   async function load(negocioId: string) {
     // "businesses: admin read" deja ver el negocio aunque esté bloqueado —
     // "businesses: public read" (no-admin) no lo dejaría. Los reportes de
-    // su contenido (vacantes, comentarios, post) se revisan en "Contenido
+    // su contenido (comentarios, post) se revisan en "Contenido
     // reportado"; aquí solo los del negocio mismo.
     const [{ data: b }, { data: r }, { data: h }, { data: a }] =
       await Promise.all([
