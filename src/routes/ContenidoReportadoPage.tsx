@@ -13,7 +13,7 @@ import {
 
 const PAGE_SIZE = 10;
 
-// Vacantes, comentarios y posts reportados (R63), uno por fila, con su
+// Comentarios y posts reportados (R63), uno por fila, con su
 // texto: admin_list_contenido_reportado lo trae server-side porque el
 // administrador no siempre puede leerlo por la tabla. Ocultar (R64) usa
 // ocultar_contenido y después pide el correo al autor

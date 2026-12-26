@@ -70,12 +70,12 @@ describe("ContenidoReportadoPage", () => {
     const user = userEvent.setup();
     renderPage();
     await screen.findByText("No hay contenido reportado.");
-    await user.selectOptions(screen.getByLabelText("Tipo"), "vacante");
+    await user.selectOptions(screen.getByLabelText("Tipo"), "post");
 
     await waitFor(() =>
       expect(supabase.rpc).toHaveBeenLastCalledWith(
         "admin_list_contenido_reportado",
-        expect.objectContaining({ p_tipo: "vacante" }),
+        expect.objectContaining({ p_tipo: "post" }),
       ),
     );
   });
