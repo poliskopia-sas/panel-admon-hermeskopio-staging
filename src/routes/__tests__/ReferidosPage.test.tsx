@@ -120,6 +120,26 @@ describe("ReferidosPage", () => {
     });
   });
 
+  it("activa y desactiva a un referidor", async () => {
+    montar();
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole("button", { name: "Desactivar" }));
+    expect(supabase.rpc).toHaveBeenCalledWith("admin_guardar_referidor", {
+      p_id: "r1",
+      p_nombre: luis.nombre,
+      p_activo: false,
+    });
+    expect(await screen.findByText("Listo: ya no aparece en la app.")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Activar" }));
+    expect(supabase.rpc).toHaveBeenCalledWith("admin_guardar_referidor", {
+      p_id: "r2",
+      p_nombre: "A. Pérez R.",
+      p_activo: true,
+    });
+  });
+
   it("explica por qué no se guarda un contrato con fechas cruzadas", async () => {
     errorDe.admin_guardar_contrato_referidor = { code: "RF003", message: "x" };
     montar([luis]);
