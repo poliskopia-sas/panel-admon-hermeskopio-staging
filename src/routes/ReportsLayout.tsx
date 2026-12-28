@@ -14,6 +14,8 @@ const TABS = [
   { to: "/reportes/premium", label: "Funciones premium" },
   // R60: qué versión de los documentos legales tienen que aceptar todos.
   { to: "/reportes/legales", label: "Documentos legales" },
+  // R68: quién refirió cada negocio y cuánto se le paga.
+  { to: "/reportes/referidos", label: "Referidos" },
 ];
 
 // Layout compartido por las pestañas del panel — rutas propias (no estado
