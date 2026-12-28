@@ -292,3 +292,95 @@ export const DOCUMENTO_LEGAL: Record<string, { nombre: string; url: string }> = 
     url: "hermeskopio.com/autorizacion",
   },
 };
+
+// R68: programa de referidos (admin_referidores y admin_referidos).
+export interface ContratoReferidor {
+  id: string;
+  /** Días del calendario ("2027-03-01"), los dos incluidos. */
+  desde: string;
+  hasta: string;
+  tope: number;
+  /** Pesos por negocio. */
+  tarifa: number;
+  pagados: number;
+  por_pagar: number;
+}
+
+export interface MesReferidos {
+  /** "2027-03", en hora de Colombia. */
+  mes: string;
+  total: number;
+  por_pagar: number;
+  pagados: number;
+  sobre_tope: number;
+  sin_contrato: number;
+  descartados: number;
+  valor_por_pagar: number;
+  valor_pagado: number;
+}
+
+export interface Referidor {
+  id: string;
+  nombre: string;
+  activo: boolean;
+  contratos: ContratoReferidor[];
+  meses: MesReferidos[];
+}
+
+export type EstadoReferido =
+  | "por_pagar"
+  | "pagado"
+  | "sobre_tope"
+  | "sin_contrato"
+  | "descartado";
+
+export const ESTADO_REFERIDO_LABELS: Record<EstadoReferido, string> = {
+  por_pagar: "Por pagar",
+  pagado: "Pagado",
+  sobre_tope: "Pasa del tope",
+  sin_contrato: "Fuera de contrato",
+  descartado: "No cuenta",
+};
+
+export interface Referido {
+  id: string;
+  /** null si el negocio se eliminó: cuenta igual. */
+  id_negocio: string | null;
+  negocio: string | null;
+  bloqueado: boolean;
+  ciudad: string | null;
+  dia: string;
+  estado: EstadoReferido;
+  motivo_descarte: string | null;
+  tarifa: number | null;
+  valor_pagado: number | null;
+  pagado_en: string | null;
+  dueno_email: string | null;
+}
+
+/** 1000000 → "$1.000.000". */
+export function pesos(valor: number): string {
+  return `$${String(valor).replace(/\B(?=(\d{3})+$)/g, ".")}`;
+}
+
+/** El mes de hoy en Colombia: "2027-03". */
+export function mesActualColombia(hoy: Date = new Date()): string {
+  return new Date(hoy.getTime() - 5 * 3600 * 1000).toISOString().slice(0, 7);
+}
+
+/** Lo que se paga al cerrar `mes`: lo de ese mes más lo que quedó pendiente de
+ * los anteriores, que es lo que marca admin_pagar_referidos. */
+export function porPagarHasta(
+  meses: MesReferidos[],
+  mes: string,
+): { negocios: number; valor: number } {
+  return meses
+    .filter((m) => m.mes <= mes)
+    .reduce(
+      (t, m) => ({
+        negocios: t.negocios + m.por_pagar,
+        valor: t.valor + m.valor_por_pagar,
+      }),
+      { negocios: 0, valor: 0 },
+    );
+}
